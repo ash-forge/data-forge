@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="DataForge.Core/DataForge.Core.csproj" />
+  <Project Path="DataForge.App/DataForge.App.csproj" />
+  <Project Path="DataForge.Tests/DataForge.Tests.csproj" />
+</Solution>

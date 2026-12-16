@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\DataForge.Core\DataForge.Core.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <AssemblyName>DataForge</AssemblyName>
+    <RootNamespace>DataForge.App</RootNamespace>
+    <ApplicationIcon>Assets\data-forge.ico</ApplicationIcon>
+    <ValidateExecutableReferencesMatchSelfContained>false</ValidateExecutableReferencesMatchSelfContained>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\data-forge.ico" />
+  </ItemGroup>
+
+  <Target Name="RemoveReferencedCliApphost" AfterTargets="Build">
+    <Delete Files="$(TargetDir)data-forge.exe" Condition="Exists('$(TargetDir)data-forge.exe')" />
+  </Target>
+
+</Project>

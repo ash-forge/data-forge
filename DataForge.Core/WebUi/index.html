@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Data Forge — Universal Sovereign Dataset &amp; Synthetic Data Foundry</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%2314b8a6'/%3E%3Cstop offset='100%25' stop-color='%2306b6d4'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23070a10'/%3E%3Cellipse cx='32' cy='18' rx='18' ry='7' fill='none' stroke='url(%23g)' stroke-width='4'/%3E%3Cpath d='M14 18 v28 c0 4 8 7 18 7 s18-3 18-7 V18' fill='none' stroke='url(%23g)' stroke-width='4'/%3E%3Cpath d='M14 32 c0 4 8 7 18 7 s18-3 18-7' fill='none' stroke='url(%23g)' stroke-width='3'/%3E%3C/svg%3E" />
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #070a10; --surface: #0f1522; --surface2: #151e30;
+    --border: rgba(148, 163, 184, 0.16);
+    --accent: #14b8a6; --accent-soft: #2dd4bf; --accent2: #38bdf8;
+    --ok: #34d399; --warn: #fbbf24; --err: #f87171;
+    --text: #e2e8f0; --muted: #94a3b8;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(circle at 0% 0%, rgba(20,184,166,0.11), transparent 45%),
+                radial-gradient(circle at 100% 100%, rgba(56,189,248,0.09), transparent 45%), var(--bg);
+    color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh; display: flex;
+  }
+  aside { width: 256px; flex-shrink: 0; background: rgba(10, 14, 24, 0.94); border-right: 1px solid var(--border); padding: 18px 13px; display: flex; flex-direction: column; gap: 4px; }
+  .brand { padding: 4px 10px 14px; border-bottom: 1px solid var(--border); margin-bottom: 8px; }
+  .brand h1 { margin: 0; font-size: 1.15rem; color: #f8fafc; display: flex; align-items: center; gap: 8px; }
+  .brand .ver { font-size: 0.7rem; padding: 2px 7px; border-radius: 999px; background: rgba(20,184,166,0.18); color: var(--accent-soft); font-family: var(--mono); }
+  .brand p { margin: 6px 0 0; font-size: 0.75rem; color: var(--muted); }
+  .nav-btn { width: 100%; text-align: left; background: transparent; color: var(--muted); border: 1px solid transparent; border-radius: 10px; padding: 9px 12px; cursor: pointer; font-size: 0.85rem; font-weight: 500; display: flex; align-items: center; gap: 9px; transition: all 0.15s; }
+  .nav-btn:hover { background: var(--surface); color: var(--text); }
+  .nav-btn.active { background: linear-gradient(135deg, rgba(20,184,166,0.19), rgba(56,189,248,0.14)); border-color: rgba(20,184,166,0.42); color: #fff; }
+  .sidebar-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); font-size: 0.74rem; color: var(--muted); display: flex; flex-direction: column; gap: 6px; }
+  .ws-pill { font-family: var(--mono); font-size: 0.69rem; background: #0a0f1a; border: 1px solid var(--border); border-radius: 7px; padding: 6px 8px; color: #cbd5e1; word-break: break-all; }
+  main { flex: 1; padding: 24px 30px; overflow-y: auto; max-width: 1340px; }
+  .tab { display: none; } .tab.active { display: block; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; padding: 20px; margin-bottom: 18px; }
+  .card h2, .card h3 { margin: 0 0 12px; font-weight: 600; color: #f8fafc; }
+  .card h2 { font-size: 1.16rem; } .card h3 { font-size: 0.95rem; color: var(--accent-soft); }
+  .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr)); gap: 12px; margin-bottom: 18px; }
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+  .stat { background: var(--surface2); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+  .stat-k { font-size: 0.74rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-v { font-size: 1.3rem; font-weight: 700; margin-top: 4px; color: #f8fafc; font-family: var(--mono); }
+  .stat-v.ok { color: var(--ok); } .stat-v.teal { color: var(--accent-soft); } .stat-v.warn { color: var(--warn); }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .field { display: flex; flex-direction: column; gap: 5px; flex: 1; min-width: 150px; }
+  label { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+  input, select, textarea { background: #0a0f1a; color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 9px 12px; font-size: 0.87rem; font-family: inherit; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: rgba(20,184,166,0.65); }
+  textarea { min-height: 92px; resize: vertical; font-family: var(--mono); font-size: 0.82rem; }
+  .btn { display: inline-flex; align-items: center; gap: 6px; background: var(--surface2); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 9px 15px; font-size: 0.84rem; font-weight: 600; cursor: pointer; }
+  .btn:hover { border-color: rgba(20,184,166,0.55); color: #fff; }
+  .btn-primary { background: linear-gradient(135deg, #0d9488, #0284c7); border-color: transparent; color: #fff; }
+  .btn-ok { background: linear-gradient(135deg, #059669, #14b8a6); border-color: transparent; color: #fff; }
+  code { background: rgba(148,163,184,0.12); color: #99f6e4; padding: 1px 6px; border-radius: 5px; font-family: var(--mono); font-size: 0.82em; }
+  .badge { display: inline-block; font-size: 0.72rem; padding: 3px 9px; border-radius: 999px; font-family: var(--mono); }
+  .b-ok { background: rgba(52,211,153,0.16); color: var(--ok); }
+  .b-warn { background: rgba(251,191,36,0.16); color: var(--warn); }
+  .b-err { background: rgba(248,113,113,0.16); color: var(--err); }
+  .b-info { background: rgba(20,184,166,0.18); color: var(--accent-soft); }
+  .b-cyan { background: rgba(56,189,248,0.18); color: var(--accent2); }
+  pre { background: #060911; border: 1px solid var(--border); border-radius: 10px; padding: 13px; overflow: auto; font-family: var(--mono); font-size: 0.8rem; color: #ccfbf1; max-height: 290px; margin: 10px 0 0; white-space: pre-wrap; word-break: break-word; }
+  .dropzone { border: 2px dashed rgba(20,184,166,0.42); border-radius: 12px; padding: 18px; text-align: center; cursor: pointer; background: rgba(20,184,166,0.04); margin-bottom: 14px; }
+  .dropzone.over, .dropzone:hover { border-color: var(--accent); background: rgba(20,184,166,0.11); }
+  table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+  th { color: var(--muted); font-size: 0.74rem; text-transform: uppercase; }
+  .mono { font-family: var(--mono); } .muted { color: var(--muted); font-size: 0.82rem; }
+  #toast { position: fixed; right: 20px; bottom: 20px; background: #0f172a; border: 1px solid var(--accent); color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 0.85rem; display: none; z-index: 9999; max-width: 440px; }
+</style>
+</head>
+<body>
+<aside>
+  <div class="brand">
+    <h1>🗄️ Data Forge <span class="ver">v0.1.0</span></h1>
+    <p>Zero-NuGet .NET 10 Universal Dataset &amp; Synthetic Data Foundry</p>
+  </div>
+  <button class="nav-btn active" data-tab="overview">🧬 1. Overview &amp; Hygiene</button>
+  <button class="nav-btn" data-tab="lab">🛡️ 2. PII &amp; SimHash Lab</button>
+  <button class="nav-btn" data-tab="synth">🤖 3. Local Synthetic Foundry</button>
+  <button class="nav-btn" data-tab="audit">📁 4. Multi-Modal Auditor</button>
+  <button class="nav-btn" data-tab="export">📦 5. Export &amp; Forge Handoff</button>
+  <button class="nav-btn" data-tab="inspect">🔍 6. Clean Record Inspector</button>
+  <div class="sidebar-foot">
+    <div><span class="badge b-ok">✓ 100% Local &amp; Private</span></div>
+    <div>Barrer Software · AGPLv3 | Commercial</div>
+    <div id="sb-ws" class="ws-pill">Workspace: loading...</div>
+  </div>
+</aside>
+
+<main>
+  <!-- 1. Overview & Hygiene -->
+  <section id="tab-overview" class="tab active">
+    <div class="grid-4">
+      <div class="stat"><div class="stat-k">Clean Records</div><div class="stat-v teal" id="st-clean">—</div></div>
+      <div class="stat"><div class="stat-k">Est. Token Budget</div><div class="stat-v" id="st-tok">—</div></div>
+      <div class="stat"><div class="stat-k">Dups / Spam Removed</div><div class="stat-v warn" id="st-removed">—</div></div>
+      <div class="stat"><div class="stat-k">PII / Secrets Scrubbed</div><div class="stat-v ok" id="st-pii">—</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:8px;">
+        <h2 style="margin:0;">1. Multi-Format Dataset Ingestion &amp; Sovereign Hygiene Pipeline</h2>
+        <span class="badge b-info" id="ov-badge">Ready</span>
+      </div>
+      <p class="muted" style="margin-top:0;">
+        Drop <code>.jsonl</code> (ChatML / ShareGPT / Alpaca / DPO), <code>.json</code>, <code>.csv</code>, <code>.tsv</code>, <code>.md</code>, <code>.txt</code>, or source code files — Data Forge runs exact SHA-256 + 64-bit SimHash near-deduplication, Luhn/regex PII &amp; API-key scrubbing, and Shannon entropy quality filtering locally.
+      </p>
+      <div id="dropzone" class="dropzone">
+        <strong>Drop dataset files (<code>.jsonl .csv .md .txt .cs .cpp .py</code>) here</strong> or click to browse
+        <input id="file-input" type="file" accept=".jsonl,.ndjson,.json,.csv,.tsv,.txt,.md,.cs,.cpp,.hpp,.py,.ts,.js" style="display:none;" />
+      </div>
+      <div class="row" style="margin-bottom:10px;">
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input id="opt-exact" type="checkbox" checked style="width:auto;" /> Exact SHA-256 dedupe</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input id="opt-simhash" type="checkbox" checked style="width:auto;" /> 64-bit SimHash near-dedupe (Hamming ≤ 8)</label>
+        <label style="display:flex;align-items:center;gap:7px;cursor:pointer;"><input id="opt-pii" type="checkbox" checked style="width:auto;" /> Scrub PII &amp; API secrets</label>
+      </div>
+      <div class="row">
+        <button class="btn btn-primary" id="btn-seed">🌱 Seed Starter Mixed Dataset</button>
+        <button class="btn btn-ok" id="btn-curate">🛡️ Run Full Hygiene &amp; Dedupe</button>
+        <button class="btn" id="btn-refresh">↻ Refresh</button>
+      </div>
+      <pre id="curate-log" style="display:none;"></pre>
+    </div>
+
+    <div class="card">
+      <h3>Auto-Generated Sovereign Dataset Card (<code>dataset_card.md</code>)</h3>
+      <pre id="card-pre">Run Full Hygiene &amp; Dedupe to generate your verified dataset card and PII redaction report.</pre>
+    </div>
+  </section>
+
+  <!-- 2. PII & SimHash Lab -->
+  <section id="tab-lab" class="tab">
+    <div class="card">
+      <h2>2. Live PII/Secret Scrubber, SimHash &amp; Quality Sandbox</h2>
+      <div class="grid-2" style="margin-bottom:12px;">
+        <div class="field"><label>Sample Text A (test emails, phones, SSNs, API keys, Luhn cards, spam)</label><textarea id="lab-text-a">Contact admin@company.com or 555-234-5678 with sk-livekey1234567890abcdefghij from 10.20.30.40.</textarea></div>
+        <div class="field"><label>Optional Compare Text B (measure 64-bit SimHash Hamming distance)</label><textarea id="lab-text-b">Contact admin@company.com or 555-234-5678 with sk-livekey1234567890abcdefghij from 10.20.30.41.</textarea></div>
+      </div>
+      <button class="btn btn-primary" id="btn-lab-run">🛡️ Scrub &amp; Score Live</button>
+      <div id="lab-badges" class="row" style="margin-top:12px;"></div>
+      <pre id="lab-out">Click Scrub &amp; Score Live to inspect redacted text, SimHash fingerprint, entropy, and quality score.</pre>
+    </div>
+  </section>
+
+  <!-- 3. Local Synthetic Foundry -->
+  <section id="tab-synth" class="tab">
+    <div class="card">
+      <h2>3. Local Synthetic Data Foundry (haven.cpp / OpenAI-Compatible + Offline Fallback)</h2>
+      <div class="row" style="margin-bottom:10px;">
+        <div class="field" style="flex:2;"><label>Local OpenAI-Compatible Endpoint</label><input id="syn-ep" value="http://127.0.0.1:11436/v1/chat/completions" /></div>
+        <button class="btn" id="btn-probe" style="align-self:flex-end;">🔌 Probe Local LLM</button>
+      </div>
+      <div id="syn-probe-status" class="muted mono" style="margin-bottom:12px;">Not probed yet.</div>
+      <div class="row" style="margin-bottom:12px;">
+        <div class="field" style="flex:2;"><label>Domain / Topic</label><input id="syn-topic" value="Zero-NuGet .NET 10 and bare-metal C++20 inference optimization" /></div>
+        <div class="field"><label>Synthetic Mode</label>
+          <select id="syn-mode">
+            <option value="qa">Instruction / Q&amp;A Pairs</option>
+            <option value="dpo">DPO Preference Pairs (chosen + rejected)</option>
+            <option value="code">Code Explanation &amp; Refactoring</option>
+            <option value="caption">Multi-Modal Visual / Audio Captions</option>
+          </select>
+        </div>
+        <div class="field" style="max-width:95px;"><label>Count</label><input id="syn-count" type="number" value="6" min="1" max="40" /></div>
+      </div>
+      <button class="btn btn-primary" id="btn-synth">🤖 Generate Synthetic Records into raw/</button>
+      <pre id="syn-out">Generated synthetic JSONL records will appear here.</pre>
+    </div>
+  </section>
+
+  <!-- 4. Multi-Modal Media Auditor -->
+  <section id="tab-audit" class="tab">
+    <div class="card">
+      <h2>4. Multi-Modal Folder Auditor &amp; Ash Forge Studio Router</h2>
+      <p class="muted" style="margin-top:0;">Scan any local folder containing mixed images, audio, video, code, or text to spot exact SHA-256 duplicates, uncaptioned media assets, and recommended Ash Forge studio targets.</p>
+      <div class="row" style="margin-bottom:12px;">
+        <div class="field" style="flex:2;"><label>Local Folder Path (blank = current Data Forge workspace)</label><input id="aud-folder" placeholder="e.g. C:\Users\admin\HavenSuite\workspaces" /></div>
+        <button class="btn btn-primary" id="btn-audit" style="align-self:flex-end;">📁 Audit Folder &amp; Map Studios</button>
+      </div>
+      <div id="aud-badges" class="row" style="margin-bottom:10px;"></div>
+      <pre id="aud-out">Click Audit Folder &amp; Map Studios to inspect file modalities and duplicate counts.</pre>
+    </div>
+  </section>
+
+  <!-- 5. Export & Cross-Forge Handoff -->
+  <section id="tab-export" class="tab">
+    <div class="card">
+      <h2>5. Multi-Format Export (ChatML / ShareGPT / Alpaca / DPO / POSIX .tar) &amp; 1-Click Forge Handoff</h2>
+      <div class="row" style="margin-bottom:12px;">
+        <div class="field"><label>Export Format</label>
+          <select id="exp-fmt">
+            <option value="chatml-jsonl">ChatML JSONL (messages[])</option>
+            <option value="sharegpt-jsonl">ShareGPT JSONL (conversations[])</option>
+            <option value="alpaca-jsonl">Alpaca JSONL (instruction/input/output)</option>
+            <option value="dpo-jsonl">DPO Preference JSONL (prompt/chosen/rejected)</option>
+            <option value="raw-jsonl">Raw Clean Text JSONL</option>
+            <option value="posix-tar">POSIX ustar .tar Shard (GPU/TPU Ready)</option>
+          </select>
+        </div>
+        <div class="field" style="max-width:130px;"><label>Train Split</label><input id="exp-split" type="number" step="0.05" value="0.90" min="0.50" max="0.98" /></div>
+        <div class="field"><label>1-Click Send to Ash Forge Studio</label>
+          <select id="exp-target">
+            <option value="">Save inside Data Forge exports/ only</option>
+            <option value="mind-forge">🧠 Mind Forge (LLM Foundry)</option>
+            <option value="diffusion-forge">🔥 Diffusion Forge</option>
+            <option value="lora-forge">🧪 LoRA Forge</option>
+            <option value="vocal-forge">🎙️ Vocal Forge</option>
+            <option value="musical-forge">🎵 Musical Forge</option>
+            <option value="video-forge">🎬 Video Forge</option>
+          </select>
+        </div>
+      </div>
+      <button class="btn btn-primary" id="btn-export">📦 Export Clean Split &amp; Route</button>
+      <pre id="exp-out">Choose your target schema and click Export Clean Split &amp; Route.</pre>
+    </div>
+  </section>
+
+  <!-- 6. Clean Record Inspector -->
+  <section id="tab-inspect" class="tab">
+    <div class="card">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+        <h2 style="margin:0;">6. Clean Curated Record Inspector</h2>
+        <button class="btn" id="btn-load-recs">↻ Reload Records</button>
+      </div>
+      <table>
+        <thead><tr><th>ID</th><th>Source</th><th>Modality</th><th>Tokens</th><th>Quality</th><th>PII</th><th>Preview</th></tr></thead>
+        <tbody id="recs-tbody"><tr><td colspan="7" class="muted">No curated records loaded yet.</td></tr></tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<div id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+let toastTimer = null;
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function showToast(msg, isErr = false) {
+  const t = $('toast'); t.textContent = msg; t.style.borderColor = isErr ? '#f87171' : '#14b8a6';
+  t.style.display = 'block'; clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.style.display = 'none'; }, 3800);
+}
+async function api(url, opts = {}) {
+  const res = await fetch(url, opts);
+  const data = await res.json().catch(() => ({ ok: false, error: res.statusText }));
+  if (!res.ok || data.ok === false) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+document.querySelectorAll('.nav-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = $('tab-' + btn.dataset.tab);
+    if (tab) tab.classList.add('active');
+    if (btn.dataset.tab === 'inspect') loadRecords();
+    refreshWorkspace();
+  });
+});
+
+async function refreshWorkspace() {
+  try {
+    const ws = await api('/api/workspace');
+    $('sb-ws').textContent = ws.workspace || '';
+    const r = ws.manifest?.Report;
+    if (r) {
+      $('st-clean').textContent = `${r.KeptCount} / ${r.InputCount}`;
+      $('st-tok').textContent = Number(r.TotalTokenEstimate).toLocaleString();
+      $('st-removed').textContent = String(r.ExactDuplicatesRemoved + r.NearDuplicatesRemoved + r.LowQualityRemoved + r.LengthFilteredRemoved);
+      $('st-pii').textContent = String(r.TotalPiiRedactions);
+      $('ov-badge').textContent = `Avg Quality ${Number(r.AverageQualityScore).toFixed(2)}`;
+      $('card-pre').textContent = ws.dataset_card || '';
+    } else {
+      $('st-clean').textContent = `${(ws.raw_files || []).length} raw`;
+      $('st-tok').textContent = '—'; $('st-removed').textContent = '0'; $('st-pii').textContent = '0';
+      $('ov-badge').textContent = `${(ws.raw_files || []).length} raw files`;
+    }
+  } catch (e) { showToast('Sync failed: ' + e.message, true); }
+}
+
+const dz = $('dropzone'), fi = $('file-input');
+dz.addEventListener('click', () => fi.click());
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+dz.addEventListener('drop', e => { e.preventDefault(); dz.classList.remove('over'); if (e.dataTransfer.files?.length) uploadFile(e.dataTransfer.files[0]); });
+fi.addEventListener('change', () => { if (fi.files?.length) uploadFile(fi.files[0]); fi.value = ''; });
+
+async function uploadFile(file) {
+  try {
+    const buf = await file.arrayBuffer();
+    let bin = ''; const bytes = new Uint8Array(buf);
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    const r = await api('/api/upload', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ filename: file.name, base64: btoa(bin) }) });
+    showToast(`Uploaded raw/${r.filename} (${r.bytes} bytes)`);
+    await refreshWorkspace();
+  } catch (e) { showToast('Upload error: ' + e.message, true); }
+}
+
+$('btn-seed').addEventListener('click', async () => {
+  try { const r = await api('/api/demo/seed', { method: 'POST', body: '{}' }); showToast(r.message); await refreshWorkspace(); }
+  catch (e) { showToast(e.message, true); }
+});
+$('btn-refresh').addEventListener('click', () => { refreshWorkspace(); showToast('Workspace refreshed'); });
+$('btn-curate').addEventListener('click', async () => {
+  try {
+    const r = await api('/api/curate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ deduplicateExact: $('opt-exact').checked, deduplicateNearSimHash: $('opt-simhash').checked, scrubPiiAndSecrets: $('opt-pii').checked })
+    });
+    $('curate-log').style.display = 'block';
+    $('curate-log').textContent = (r.logs || []).join('\n');
+    showToast(`Hygiene complete: ${r.manifest.Report.KeptCount} clean records kept!`);
+    await refreshWorkspace();
+  } catch (e) { showToast(e.message, true); }
+});
+
+$('btn-lab-run').addEventListener('click', async () => {
+  try {
+    const r = await api('/api/hygiene/test', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ text: $('lab-text-a').value, compareText: $('lab-text-b').value })
+    });
+    $('lab-badges').innerHTML = `
+      <span class="badge ${r.scrub.TotalRedactions > 0 ? 'b-warn' : 'b-ok'}">Redactions: ${r.scrub.TotalRedactions}</span>
+      <span class="badge b-info">Quality: ${r.quality_score} · Entropy: ${r.entropy_bits} bits · Tokens: ${r.token_estimate}</span>
+      <span class="badge b-cyan">SimHash: ${r.simhash_hex}${r.hamming_distance != null ? ' · Hamming Dist: ' + r.hamming_distance : ''}</span>`;
+    $('lab-out').textContent = `SCRUBBED OUTPUT:\n${r.scrub.ScrubbedText}\n\nPII BREAKDOWN: ${JSON.stringify(r.scrub.CategoryCounts)}`;
+  } catch (e) { showToast(e.message, true); }
+});
+
+$('btn-probe').addEventListener('click', async () => {
+  try {
+    const r = await api('/api/synth/probe', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ endpointUrl: $('syn-ep').value }) });
+    $('syn-probe-status').textContent = r.reachable ? `✓ Live local LLM detected! Models: ${(r.models || []).join(', ') || 'default'}` : 'Local LLM offline — Synthetic Foundry will use built-in deterministic offline synthesizer.';
+  } catch (e) { showToast(e.message, true); }
+});
+
+$('btn-synth').addEventListener('click', async () => {
+  try {
+    const r = await api('/api/synth/generate', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ endpointUrl: $('syn-ep').value, topic: $('syn-topic').value, mode: $('syn-mode').value, count: parseInt($('syn-count').value, 10) || 6, allowOfflineFallback: true })
+    });
+    const res = r.result;
+    $('syn-out').textContent = `Saved ${res.GeneratedCount} ${res.Mode} records via ${res.SourceEngine} -> ${res.OutputFile}\n\n` + JSON.stringify(res.PreviewRecords.slice(0, 4), null, 2);
+    showToast(`Synthesized ${res.GeneratedCount} records via ${res.SourceEngine}!`);
+    await refreshWorkspace();
+  } catch (e) { showToast(e.message, true); }
+});
+
+$('btn-audit').addEventListener('click', async () => {
+  try {
+    const r = await api('/api/audit/folder', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ folderPath: $('aud-folder').value }) });
+    const a = r.audit;
+    $('aud-badges').innerHTML = `
+      <span class="badge b-info">${a.TotalFiles} files (${(a.TotalBytes/1024).toFixed(1)} KB)</span>
+      <span class="badge ${a.ExactDuplicatesFound > 0 ? 'b-warn' : 'b-ok'}">Exact Dups: ${a.ExactDuplicatesFound}</span>
+      <span class="badge ${a.MissingCaptionMediaCount > 0 ? 'b-warn' : 'b-ok'}">Uncaptioned Media: ${a.MissingCaptionMediaCount}</span>`;
+    $('aud-out').textContent = JSON.stringify({ root: a.RootFolder, modalities: a.ModalityCounts, recommended_studios: a.RecommendedStudioCounts, sample_files: a.Files.slice(0, 20) }, null, 2);
+    showToast(`Audited ${a.TotalFiles} files`);
+  } catch (e) { showToast(e.message, true); }
+});
+
+$('btn-export').addEventListener('click', async () => {
+  try {
+    const r = await api('/api/export', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ format: $('exp-fmt').value, trainSplitRatio: parseFloat($('exp-split').value) || 0.9, targetForgeStudio: $('exp-target').value })
+    });
+    const s = r.summary;
+    $('exp-out').textContent = `Format:     ${s.Format}\nTrain:      ${s.TrainPath} (${s.TrainCount} rows)\nEval:       ${s.EvalPath} (${s.EvalCount} rows)${s.TarPath ? '\nPOSIX TAR:  ' + s.TarPath : ''}\nSHA-256:    ${s.Sha256}${s.RoutedStudioPath ? '\nRouted To:  ' + s.RoutedStudioPath : ''}`;
+    showToast(`Exported ${s.Format} (train=${s.TrainCount}, eval=${s.EvalCount})!`);
+    await refreshWorkspace();
+  } catch (e) { showToast(e.message, true); }
+});
+
+async function loadRecords() {
+  try {
+    const r = await api('/api/records');
+    const recs = r.records || [];
+    $('recs-tbody').innerHTML = recs.length > 0
+      ? recs.slice(0, 60).map(x => `
+        <tr>
+          <td class="mono">${esc(x.Id)}</td>
+          <td class="mono">${esc(x.SourceFile)}</td>
+          <td><span class="badge b-cyan">${esc(x.Modality)}</span></td>
+          <td class="mono">${x.TokenEstimate}</td>
+          <td><span class="badge b-ok">${Number(x.QualityScore).toFixed(2)}</span></td>
+          <td class="mono">${x.PiiRedactions}</td>
+          <td class="muted">${esc((x.CombinedText || '').slice(0, 110))}</td>
+        </tr>`).join('')
+      : '<tr><td colspan="7" class="muted">No curated records yet.</td></tr>';
+  } catch {}
+}
+$('btn-load-recs').addEventListener('click', loadRecords);
+refreshWorkspace();
+</script>
+</body>
+</html>
